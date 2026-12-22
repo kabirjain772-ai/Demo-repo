@@ -1,0 +1,12 @@
+{
+  "name": "atmos-weather",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A searchable worldwide weather forecast website with its own API server.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js"
+  }
+}

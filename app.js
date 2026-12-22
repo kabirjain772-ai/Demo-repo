@@ -281,7 +281,7 @@ function sortLocations(locations) {
 }
 
 async function fetchLocations(name, countryCode) {
-  const url = new URL('https://geocoding-api.open-meteo.com/v1/search');
+  const url = new URL('/api/geocode', window.location.origin);
   const parameters = { name, count: '20', language: 'en', format: 'json' };
   if (countryCode) parameters.countryCode = countryCode;
   url.search = new URLSearchParams(parameters);
@@ -293,7 +293,7 @@ async function fetchLocations(name, countryCode) {
 
 async function getCountryCapitals() {
   if (!countryCapitalsPromise) {
-    countryCapitalsPromise = fetch('https://countriesnow.space/api/v0.1/countries/capital')
+    countryCapitalsPromise = fetch('/api/countries/capital')
       .then((response) => {
         if (!response.ok) throw new Error('Country capital data is temporarily unavailable. Please try again.');
         return response.json();
@@ -353,7 +353,7 @@ async function getWikidataStateCapital(regionName, countryHint, fallbackCountryC
   const cacheKey = `${normalizeLocationName(regionName)}|${countryHint ? countryHint.code : fallbackCountryCode || ''}`;
   if (!wikidataCapitalCache.has(cacheKey)) {
     const request = (async () => {
-      const searchUrl = new URL('https://www.wikidata.org/w/api.php');
+      const searchUrl = new URL('/api/wikidata', window.location.origin);
       searchUrl.search = new URLSearchParams({
         action: 'wbsearchentities', search: regionName, language: 'en', format: 'json', type: 'item', limit: '10', origin: '*'
       });
@@ -380,7 +380,7 @@ async function getWikidataStateCapital(regionName, countryHint, fallbackCountryC
       if (regions.length > 1) throw new Error(`More than one region matches ${regionName}. Add its country to the search.`);
 
       const region = regions[0];
-      const entityUrl = new URL('https://www.wikidata.org/w/api.php');
+      const entityUrl = new URL('/api/wikidata', window.location.origin);
       entityUrl.search = new URLSearchParams({ action: 'wbgetentities', ids: region.id, props: 'claims', format: 'json', origin: '*' });
       const entityResponse = await fetch(entityUrl);
       if (!entityResponse.ok) throw new Error('Regional capital data is temporarily unavailable. Please try again.');
@@ -391,7 +391,7 @@ async function getWikidataStateCapital(regionName, countryHint, fallbackCountryC
       const capitalId = capitalClaim?.mainsnak?.datavalue?.value?.id;
       if (!capitalId) return null;
 
-      const labelUrl = new URL('https://www.wikidata.org/w/api.php');
+      const labelUrl = new URL('/api/wikidata', window.location.origin);
       labelUrl.search = new URLSearchParams({ action: 'wbgetentities', ids: capitalId, props: 'labels', languages: 'en', format: 'json', origin: '*' });
       const labelResponse = await fetch(labelUrl);
       if (!labelResponse.ok) throw new Error('Regional capital data is temporarily unavailable. Please try again.');
@@ -545,7 +545,7 @@ function renderLocationChoices(locations, searchTerm) {
 }
 
 async function getForecast(location) {
-  const url = new URL('https://api.open-meteo.com/v1/forecast');
+  const url = new URL('/api/forecast', window.location.origin);
 
   url.search = new URLSearchParams({
     latitude: String(location.latitude),
