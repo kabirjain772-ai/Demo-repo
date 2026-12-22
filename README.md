@@ -1,0 +1,11 @@
+# Atmos weather
+
+A responsive weather website for searching places around the world. It uses Open-Meteo's free geocoding and forecast APIs and requires no API key.
+
+## Run locally
+
+Open `index.html` in a browser, or serve this folder with any static web server. Search for a place to load current conditions and the next 24 hourly forecasts. Weather data is requested from Open-Meteo in the browser; the entered place is sent to its geocoding service.
+
+Place labels are inferred from the geocoder's feature code and population data; islands, island groups, territories, airports, parks, natural places, localities, and settlements are identified separately rather than labeled as cities. Searches for countries use capital data from CountriesNow. Indian and U.S. state/territory searches use mapped capitals; other state/province searches use Wikidata capital data when a region can be verified. If a search also matches a major city, both the city and state-capital forecast are offered. Other places are searched directly through Open-Meteo. Searches can include a region, such as `Rahon, Punjab`. Country aliases include USA, United States of America, UK, and Japan. Searching `Kashmir` uses Srinagar as a clearly labeled representative forecast. Indian states and union territories are available in alphabetical autocomplete order. Continent searches ask the visitor to specify a country.
+
+Seasonal hazard guidance links directly to India's official National Disaster Management Authority (NDMA). The site shows a qualitative India seasonal-hazard screening and up to two relevant hazard topics, with scope notes and official references. It intentionally does not invent local disaster percentages or claim a district-level hazard-map rating. A separate worldwide next-24-hour weather-hazard screening checks forecast storms, precipitation, snowfall, wind, heat, and cold for the selected forecast point. Its green/yellow/red categories are screening signals, not probabilities, long-term disaster-proneness ratings, or official warnings; country-level forecasts do not represent every area in a country. The forecast comes from Open-Meteo, not a U.S.-only NOAA forecast. Follow local emergency-management authorities for official alerts and long-term risk information.

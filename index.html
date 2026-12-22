@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101a27">
+  <meta name="description" content="A calm, beautifully animated weather forecast for anywhere in the world.">
+  <title>Atmos — Weather, in its element</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body class="weather-mild">
+  <div class="weather-backdrop" aria-hidden="true">
+    <div class="ambient-glow"></div>
+    <div class="weather-orb"></div>
+    <div class="weather-cloud cloud-one"></div>
+    <div class="weather-cloud cloud-two"></div>
+    <div class="weather-rain"></div>
+    <div class="weather-snowfall"></div>
+    <div class="lightning-flash"></div>
+  </div>
+
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="#top" aria-label="Atmos home">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span>atmos<span class="brand-period">.</span></span>
+      </a>
+      <div class="topbar-note"><span class="live-dot"></span><span>Weather, wherever you are</span></div>
+      <a class="top-link" href="#forecast">The next 24 hours <span aria-hidden="true">↗</span></a>
+    </header>
+
+    <main id="top">
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow"><span class="eyebrow-line"></span> YOUR WORLD, IN THE MOMENT</p>
+        <h1 id="page-title">A little more in tune<br>with <span>the weather.</span></h1>
+        <p class="intro-copy">A clear view of what’s happening outside—and what the next day has in store.</p>
+        <form class="search-form" id="search-form" role="search">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 4.1 4.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <label class="visually-hidden" for="location-input">Search any place</label>
+          <input id="location-input" name="place" type="search" list="india-states" placeholder="Search any place" autocomplete="off" required>
+          <datalist id="india-states">
+            <option value="Andaman and Nicobar Islands"></option>
+            <option value="Andhra Pradesh"></option>
+            <option value="Arunachal Pradesh"></option>
+            <option value="Assam"></option>
+            <option value="Bihar"></option>
+            <option value="Chandigarh"></option>
+            <option value="Chhattisgarh"></option>
+            <option value="Dadra and Nagar Haveli and Daman and Diu"></option>
+            <option value="Delhi"></option>
+            <option value="Goa"></option>
+            <option value="Gujarat"></option>
+            <option value="Haryana"></option>
+            <option value="Himachal Pradesh"></option>
+            <option value="Jammu and Kashmir"></option>
+            <option value="Jharkhand"></option>
+            <option value="Karnataka"></option>
+            <option value="Kerala"></option>
+            <option value="Ladakh"></option>
+            <option value="Lakshadweep"></option>
+            <option value="Madhya Pradesh"></option>
+            <option value="Maharashtra"></option>
+            <option value="Manipur"></option>
+            <option value="Meghalaya"></option>
+            <option value="Mizoram"></option>
+            <option value="Nagaland"></option>
+            <option value="Odisha"></option>
+            <option value="Puducherry"></option>
+            <option value="Punjab"></option>
+            <option value="Rajasthan"></option>
+            <option value="Sikkim"></option>
+            <option value="Tamil Nadu"></option>
+            <option value="Telangana"></option>
+            <option value="Tripura"></option>
+            <option value="Uttar Pradesh"></option>
+            <option value="Uttarakhand"></option>
+            <option value="West Bengal"></option>
+          </datalist>
+          <button type="submit" id="search-button"><span>Find weather</span><span aria-hidden="true">→</span></button>
+        </form>
+        <p class="search-hint" id="search-status" aria-live="polite">Search cities, villages, islands, territories, and other places. Country searches show capital forecasts; Indian and U.S. state searches show state capitals.</p>
+        <div class="location-choices" id="location-choices" role="group" aria-label="Choose a matching place" hidden></div>
+      </section>
+
+      <section class="weather-card" aria-label="Current weather">
+        <div class="card-wash" aria-hidden="true"></div>
+        <div class="weather-card-top">
+          <div class="place-heading">
+            <div class="location-line"><span class="location-pin" aria-hidden="true">⌖</span><h2 id="place-name">Your next favorite forecast</h2></div>
+            <p class="place-meta" id="place-meta">A gentle-weather preview <span class="meta-separator">·</span> live forecast appears here</p>
+          </div>
+          <div class="weather-status"><span class="live-dot"></span><span id="updated-label">READY WHEN YOU ARE</span></div>
+        </div>
+
+        <div class="current-weather">
+          <div class="temperature-block">
+            <p class="condition-label" id="condition-label">A little sunshine, a little softness</p>
+            <div class="temperature-row"><span class="temperature" id="temperature">22</span><span class="temperature-unit">°C</span></div>
+            <p class="feels-like" id="feels-like">Just right for stepping outside.</p>
+          </div>
+          <div class="main-weather-icon" id="main-weather-icon" aria-hidden="true">
+            <svg viewBox="0 0 120 120" fill="none"><circle cx="60" cy="47" r="23" stroke="currentColor" stroke-width="2.5"/><path d="M60 9v9m0 58v9M22 47h9m58 0h9M33.1 20.1l6.4 6.4m41 41 6.4 6.4m0-53.8-6.4 6.4m-41 41-6.4 6.4" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M78 83H42.5a15.5 15.5 0 1 1 4.2-30.4A22 22 0 0 1 88 61a11 11 0 0 1-10 22Z" fill="#d5e0dc" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+          </div>
+        </div>
+
+        <div class="weather-details" aria-label="Weather details">
+          <div class="detail-item"><span class="detail-icon" aria-hidden="true">↗</span><div><span class="detail-label">FEELS LIKE</span><strong id="detail-feels">—</strong></div></div>
+          <div class="detail-item"><span class="detail-icon" aria-hidden="true">◌</span><div><span class="detail-label">HUMIDITY</span><strong id="detail-humidity">—</strong></div></div>
+          <div class="detail-item"><span class="detail-icon" aria-hidden="true">〰</span><div><span class="detail-label">WIND</span><strong id="detail-wind">—</strong></div></div>
+          <div class="detail-item"><span class="detail-icon" aria-hidden="true">◉</span><div><span class="detail-label">PRECIPITATION</span><strong id="detail-rain">—</strong></div></div>
+        </div>
+      </section>
+
+      <section class="seasonal-section weather-risk-section" id="weather-hazard-outlook" aria-labelledby="weather-risk-title">
+        <div class="section-heading">
+          <div><p class="eyebrow"><span class="eyebrow-line"></span> NEXT 24 HOURS</p><h2 id="weather-risk-title">Weather hazard outlook</h2></div>
+          <span class="forecast-date">FORECAST SCREENING</span>
+        </div>
+        <div class="risk-panel" aria-live="polite">
+          <div class="risk-score-unavailable">
+            <span class="risk-status-badge" id="weather-risk-badge" data-level="unknown">SEARCH FOR A PLACE</span>
+            <p id="weather-risk-guidance">Search for a place to screen its next-24-hour forecast for severe weather signals. This is not a long-term disaster-risk rating.</p>
+            <div class="season-hazards" id="weather-hazards" hidden></div>
+            <a class="official-source-link" id="weather-risk-source" href="https://open-meteo.com/en/docs" target="_blank" rel="noreferrer" hidden>Open-Meteo forecast data ↗</a>
+          </div>
+        </div>
+        <p class="risk-disclaimer">Forecast signals are not official alerts or historical disaster proneness. State and country searches represent one forecast point, not an area-wide assessment. Follow local emergency-management authorities.</p>
+      </section>
+
+      <section class="seasonal-section" id="seasonal-outlook" aria-labelledby="seasonal-title">
+        <div class="section-heading">
+          <div><p class="eyebrow"><span class="eyebrow-line"></span> SEASONAL PREPAREDNESS</p><h2 id="seasonal-title">Know the seasonal risks</h2></div>
+          <span class="forecast-date" id="season-label">SEASONAL OUTLOOK</span>
+        </div>
+        <div class="season-tabs" id="season-tabs" role="group" aria-label="Choose a season">
+          <button type="button" class="season-tab" data-season="winter" aria-pressed="false">Winter</button>
+          <button type="button" class="season-tab" data-season="spring" aria-pressed="false">Spring</button>
+          <button type="button" class="season-tab" data-season="summer" aria-pressed="false">Summer</button>
+          <button type="button" class="season-tab" data-season="autumn" aria-pressed="false">Autumn</button>
+        </div>
+        <div class="risk-panel" id="seasonal-risk-content" aria-live="polite">
+          <div class="risk-score-unavailable">
+            <span class="risk-status-badge" id="risk-status-badge" data-level="unknown">SEARCH FOR A PLACE</span>
+            <p id="risk-guidance">Seasonal hazard information appears after you search. The status is qualitative—not a probability or emergency warning.</p>
+            <div class="season-hazards" id="season-hazards" hidden></div>
+            <p class="risk-scale">Status colours indicate the screening category only: <span class="risk-green">lower concern</span> · <span class="risk-yellow">seasonal hazard guidance</span> · <span class="risk-red">elevated official hazard designation</span>.</p>
+            <a class="official-source-link" id="risk-source" href="https://ndma.gov.in/" target="_blank" rel="noreferrer" hidden>Visit India’s National Disaster Management Authority ↗</a>
+          </div>
+        </div>
+        <p class="risk-disclaimer">Seasonal guidance is not an emergency alert. Follow local government and meteorological warnings.</p>
+      </section>
+
+      <section class="forecast-section" id="forecast" aria-labelledby="forecast-title">
+        <div class="section-heading">
+          <div><p class="eyebrow"><span class="eyebrow-line"></span> AHEAD OF THE DAY</p><h2 id="forecast-title">The next 24 hours</h2></div>
+          <span class="forecast-date" id="forecast-date">HOURLY OUTLOOK</span>
+        </div>
+        <div class="forecast-track" id="forecast-track" aria-live="polite">
+          <div class="forecast-empty"><span class="empty-sparkle" aria-hidden="true">✳</span><span>Search for a place to unfold its hourly forecast.</span></div>
+        </div>
+        <p class="forecast-note" id="forecast-note">Hourly temperature and conditions for the next 24 hours appear here after you search.</p>
+      </section>
+    </main>
+
+    <footer class="footer"><a class="brand footer-brand" href="#top"><span>atmos<span class="brand-period">.</span></span></a><p>Made for whatever the sky has in mind.</p><p class="data-credit">Forecast data by <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> · Seasonal preparedness by <a href="https://ndma.gov.in/" target="_blank" rel="noreferrer">NDMA</a></p></footer>
+  </div>
+</body>
+</html>
