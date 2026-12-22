@@ -372,6 +372,11 @@ async function getWikidataStateCapital(regionName, countryHint, fallbackCountryC
         regions = regions.filter((item) => normalizeLocationName(item.description || '').includes(normalizedCountry));
       }
       if (!regions.length) return null;
+      if (regions.length > 1) {
+        const primaryRegionPattern = /^(state|province|territory|prefecture|department|governorate|oblast|autonomous region|canton|emirate) of\b/i;
+        const primaryRegions = regions.filter((item) => primaryRegionPattern.test(item.description || ''));
+        if (primaryRegions.length === 1) regions = primaryRegions;
+      }
       if (regions.length > 1) throw new Error(`More than one region matches ${regionName}. Add its country to the search.`);
 
       const region = regions[0];
@@ -396,6 +401,15 @@ async function getWikidataStateCapital(regionName, countryHint, fallbackCountryC
 
       let resolvedCountry = countryHint;
       const countries = await getCountryCapitals();
+      const regionDescription = normalizeLocationName(region.description || '');
+      if (!resolvedCountry && /territor/.test(regionDescription) && fallbackCountryCode) {
+        const entry = countries.find((item) => item.iso2 === fallbackCountryCode);
+        if (entry) resolvedCountry = { name: entry.name.trim(), code: entry.iso2 };
+      }
+      if (!resolvedCountry) {
+        const entry = countries.find((item) => regionDescription.includes(normalizeLocationName(item.name.trim())));
+        if (entry) resolvedCountry = { name: entry.name.trim(), code: entry.iso2 };
+      }
       if (!resolvedCountry && fallbackCountryCode) {
         const entry = countries.find((item) => item.iso2 === fallbackCountryCode);
         if (entry) resolvedCountry = { name: entry.name.trim(), code: entry.iso2 };
@@ -455,6 +469,7 @@ async function getLocations(searchTerm) {
   if (regionHints.length) countryHint = await getCountryHint(regionHints[regionHints.length - 1]);
   const countryCode = countryHint?.code;
   const stateHint = query.replace(/\s+(state|province|territory)$/, '');
+  const stateDisplayName = placeName.replace(/\s+(state|province|territory)$/i, '');
   const explicitRegionSearch = stateHint !== query;
   const geocodeName = explicitRegionSearch ? stateHint : (placeName || searchTerm);
   const results = await fetchLocations(geocodeName, countryCode);
@@ -470,10 +485,10 @@ async function getLocations(searchTerm) {
     const [stateCountry, stateEntries] = stateMatches[0];
     const stateCountryName = stateCountry === 'IN' ? 'India' : 'United States';
     const matchingState = await getCapitalLocation(stateEntries[stateHint], stateCountry, placeName, stateCountryName);
-    const sameNameCities = await fetchLocations(placeName, stateCountry);
-    const exactCities = sameNameCities.filter((item) => normalizeLocationName(item.name) === stateHint
-      && (['PPLC', 'PPLA'].includes(item.feature_code) || (item.population || 0) >= 100000));
-    return exactCities.length ? [matchingState, ...sortLocations(exactCities)] : [matchingState];
+    const sameNamePlaces = await fetchLocations(placeName, stateCountry);
+    const exactPlaces = sameNamePlaces.filter((item) => normalizeLocationName(item.name) === stateHint
+      && (['PPLC', 'PPLA', 'ISL', 'ISLS'].includes(item.feature_code) || (item.population || 0) >= 100000));
+    return exactPlaces.length ? [matchingState, ...sortLocations(exactPlaces)] : [matchingState];
   }
 
   const matchingRegions = exactMatches.filter((item) => ['ADM1', 'ADM2'].includes(item.feature_code));
@@ -484,7 +499,7 @@ async function getLocations(searchTerm) {
     || (exactMatches.length > 3 && !hasCapitalCityMatch);
   if (shouldCheckCapital) {
     const fallbackCountryCode = results.find((item) => item.country_code)?.country_code;
-    const capitalLocation = await getWikidataStateCapital(stateHint, countryHint, fallbackCountryCode);
+    const capitalLocation = await getWikidataStateCapital(stateDisplayName, countryHint, fallbackCountryCode);
     if (capitalLocation) return [capitalLocation];
     if (explicitRegionSearch || matchingRegions.length > 0) {
       throw new Error(`We couldn’t verify the capital of ${placeName}. Try searching for a city or another place instead.`);
