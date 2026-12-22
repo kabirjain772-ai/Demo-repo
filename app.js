@@ -218,6 +218,13 @@ const countryAliases = {
   japan: { name: 'Japan', code: 'JP' }
 };
 
+const stateAliases = {
+  'andaman and nicobar': 'andaman and nicobar islands',
+  'andaman nicobar': 'andaman and nicobar islands',
+  'andaman & nicobar': 'andaman and nicobar islands',
+  andaman: 'andaman and nicobar islands'
+};
+
 const stateCapitals = {
   IN: {
     'andaman and nicobar islands': ['Port Blair'], 'andhra pradesh': ['Amaravati'],
@@ -468,8 +475,11 @@ async function getLocations(searchTerm) {
   let countryHint = null;
   if (regionHints.length) countryHint = await getCountryHint(regionHints[regionHints.length - 1]);
   const countryCode = countryHint?.code;
-  const stateHint = query.replace(/\s+(state|province|territory)$/, '');
-  const stateDisplayName = placeName.replace(/\s+(state|province|territory)$/i, '');
+  const normalizedStateHint = query.replace(/\s+(state|province|territory)$/, '');
+  const stateHint = stateAliases[normalizedStateHint] || normalizedStateHint;
+  const stateDisplayName = stateHint === 'andaman and nicobar islands'
+    ? 'Andaman and Nicobar Islands'
+    : placeName.replace(/\s+(state|province|territory)$/i, '');
   const explicitRegionSearch = stateHint !== query;
   const geocodeName = explicitRegionSearch ? stateHint : (placeName || searchTerm);
   const results = await fetchLocations(geocodeName, countryCode);
