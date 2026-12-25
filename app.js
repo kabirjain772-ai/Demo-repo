@@ -24,6 +24,26 @@ const weatherRiskSource = document.querySelector('#weather-risk-source');
 const seasonTabs = Array.from(document.querySelectorAll('.season-tab'));
 let activeLocation = null;
 
+const transientHttpStatuses = new Set([408, 429, 502, 503, 504]);
+const apiRetryDelays = [1000, 2000, 4000, 8000];
+
+async function fetchWithRetry(resource, options) {
+  for (let attempt = 0; attempt <= apiRetryDelays.length; attempt += 1) {
+    try {
+      const response = await fetch(resource, options);
+      if (!transientHttpStatuses.has(response.status) || attempt === apiRetryDelays.length) return response;
+    } catch (error) {
+      if (!(error instanceof TypeError) || attempt === apiRetryDelays.length) {
+        throw new Error('The weather service is temporarily unreachable. Please try again shortly.');
+      }
+    }
+
+    statusLine.classList.remove('error');
+    statusLine.textContent = 'Weather service is reconnecting. Retrying your search…';
+    await new Promise((resolve) => window.setTimeout(resolve, apiRetryDelays[attempt]));
+  }
+}
+
 const seasonNames = {
   winter: 'Winter',
   spring: 'Spring',
@@ -203,16 +223,52 @@ function renderForecast(hourly, currentTime) {
 }
 
 function normalizeLocationName(name) {
-  return name.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
+  return name.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+function spellingDistance(left, right) {
+  const previous = Array.from({ length: right.length + 1 }, (_, index) => index);
+  for (let leftIndex = 1; leftIndex <= left.length; leftIndex += 1) {
+    let diagonal = previous[0];
+    previous[0] = leftIndex;
+    for (let rightIndex = 1; rightIndex <= right.length; rightIndex += 1) {
+      const above = previous[rightIndex];
+      previous[rightIndex] = Math.min(
+        previous[rightIndex] + 1,
+        previous[rightIndex - 1] + 1,
+        diagonal + (left[leftIndex - 1] === right[rightIndex - 1] ? 0 : 1)
+      );
+      diagonal = above;
+    }
+  }
+  return previous[right.length];
+}
+
+function spellingScore(query, candidate) {
+  const normalizedQuery = normalizeLocationName(query);
+  const normalizedCandidate = normalizeLocationName(candidate);
+  if (!normalizedQuery || !normalizedCandidate) return 0;
+  return 1 - spellingDistance(normalizedQuery, normalizedCandidate) / Math.max(normalizedQuery.length, normalizedCandidate.length);
+}
+
+function findClosestName(query, candidates, minimumScore = 0.78) {
+  const ranked = candidates.map((name) => ({ name, score: spellingScore(query, name) }))
+    .sort((left, right) => right.score - left.score || left.name.localeCompare(right.name));
+  if (!ranked.length || ranked[0].score < minimumScore
+    || (ranked[1] && ranked[0].score - ranked[1].score < 0.12)) return null;
+  return ranked[0].name;
 }
 
 const countryAliases = {
   usa: { name: 'United States', code: 'US' },
   'u.s.a.': { name: 'United States', code: 'US' },
+  'u s a': { name: 'United States', code: 'US' },
   'united states of america': { name: 'United States', code: 'US' },
   america: { name: 'United States', code: 'US' },
   uk: { name: 'United Kingdom', code: 'GB' },
   'u.k.': { name: 'United Kingdom', code: 'GB' },
+  'u k': { name: 'United Kingdom', code: 'GB' },
   britain: { name: 'United Kingdom', code: 'GB' },
   'great britain': { name: 'United Kingdom', code: 'GB' },
   japan: { name: 'Japan', code: 'JP' }
@@ -231,7 +287,7 @@ const stateCapitals = {
     'arunachal pradesh': ['Itanagar'], assam: ['Dispur'], bihar: ['Patna'],
     chandigarh: ['Chandigarh'], chhattisgarh: ['Raipur'],
     'dadra and nagar haveli and daman and diu': ['Daman'], delhi: ['New Delhi'],
-    goa: ['Panaji'], gujarat: ['Gandhinagar'], haryana: ['Chandigarh'],
+    goa: ['Panjim', 'Panaji'], gujarat: ['Gandhinagar'], haryana: ['Chandigarh'],
     'himachal pradesh': ['Shimla'], 'jammu and kashmir': ['Srinagar', 'Jammu'],
     jharkhand: ['Ranchi'], karnataka: ['Bengaluru', 'Bangalore'], kerala: ['Thiruvananthapuram'],
     ladakh: ['Leh'], lakshadweep: ['Kavaratti'], 'madhya pradesh': ['Bhopal'],
@@ -261,6 +317,20 @@ const stateCapitals = {
   }
 };
 
+const countryCapitalOverrides = {
+  BQ: ['Kralendijk'],
+  TK: ['Atafu Village', 'Atafu']
+};
+
+const capitalDisplayNames = { Panjim: 'Panaji' };
+
+const countriesWithoutSingleCapital = {
+  AQ: 'Antarctica has no single national capital city.',
+  BV: 'Bouvet Island is uninhabited and has no capital city.',
+  HM: 'Heard Island and McDonald Islands are uninhabited and have no capital city.',
+  UM: 'The United States Minor Outlying Islands have no single capital city.'
+};
+
 let countryCapitalsPromise;
 const wikidataCapitalCache = new Map();
 
@@ -274,11 +344,11 @@ const continentExamples = {
   'south america': 'Brazil'
 };
 
-const kashmirAliases = new Set(['kashmir', 'j&k', 'jammu & kashmir', 'jammu and kashmir', 'jammu kashmir']);
+const kashmirAliases = new Set(['kashmir', 'j&k', 'jammu & kashmir', 'jammu and kashmir', 'jammu kashmir'].map(normalizeLocationName));
 
 function locationSortOrder(location) {
   if (location.display_kind === 'Capital') return 0;
-  return { Country: 0, Territory: 0, State: 1, 'State / region': 1, City: 2, Town: 2, Village: 3 }[classifyPlace(location)] ?? 4;
+  return { Country: 0, Territory: 0, State: 1, 'State / region': 1, City: 2, Town: 2, Island: 2, 'Island group': 2, Village: 3 }[classifyPlace(location)] ?? 4;
 }
 
 function sortLocations(locations) {
@@ -292,7 +362,7 @@ async function fetchLocations(name, countryCode) {
   const parameters = { name, count: '20', language: 'en', format: 'json' };
   if (countryCode) parameters.countryCode = countryCode;
   url.search = new URLSearchParams(parameters);
-  const response = await fetch(url);
+  const response = await fetchWithRetry(url);
   if (!response.ok) throw new Error('Location search is temporarily unavailable. Please try again.');
   const data = await response.json();
   return Array.isArray(data.results) ? data.results : [];
@@ -300,7 +370,7 @@ async function fetchLocations(name, countryCode) {
 
 async function getCountryCapitals() {
   if (!countryCapitalsPromise) {
-    countryCapitalsPromise = fetch('/api/countries/capital')
+    countryCapitalsPromise = fetchWithRetry('/api/countries/capital')
       .then((response) => {
         if (!response.ok) throw new Error('Country capital data is temporarily unavailable. Please try again.');
         return response.json();
@@ -329,7 +399,7 @@ async function getCapitalLocation(capitalNames, countryCode, regionName, country
     if (capital) {
       return {
         ...capital,
-        display_name: `${regionName} capital — ${capital.name}`,
+        display_name: `${regionName} capital — ${capitalDisplayNames[capital.name] || capital.name}`,
         display_kind: 'Capital'
       };
     }
@@ -339,10 +409,16 @@ async function getCapitalLocation(capitalNames, countryCode, regionName, country
 
 async function getCountryCapital(location) {
   const countryEntries = await getCountryCapitals();
-  const entry = countryEntries.find((item) => item.iso2 === location.country_code
-    && item.capital && item.capital.trim());
-  if (!entry) throw new Error(`We couldn’t verify a capital for ${location.name}. Try searching for a city or another place instead.`);
-  return getCapitalLocation([entry.capital], location.country_code, location.name, location.name);
+  const entry = countryEntries.find((item) => item.iso2 === location.country_code);
+  const capitalNames = entry?.capital?.trim()
+    ? [entry.capital.trim()]
+    : countryCapitalOverrides[location.country_code];
+  if (!capitalNames) {
+    const reason = countriesWithoutSingleCapital[location.country_code]
+      || `We couldn’t verify a capital for ${location.name}.`;
+    throw new Error(`${reason} Try searching for a city or another place instead.`);
+  }
+  return getCapitalLocation(capitalNames, location.country_code, location.name, location.name);
 }
 
 async function getCountryHint(name) {
@@ -364,7 +440,7 @@ async function getWikidataStateCapital(regionName, countryHint, fallbackCountryC
       searchUrl.search = new URLSearchParams({
         action: 'wbsearchentities', search: regionName, language: 'en', format: 'json', type: 'item', limit: '10', origin: '*'
       });
-      const searchResponse = await fetch(searchUrl);
+      const searchResponse = await fetchWithRetry(searchUrl);
       if (!searchResponse.ok) throw new Error('Regional capital data is temporarily unavailable. Please try again.');
       const searchData = await searchResponse.json();
       const regionPattern = /state|province|territor|prefecture|department|governorate|oblast|autonomous|canton|constituent|emirate/i;
@@ -389,7 +465,7 @@ async function getWikidataStateCapital(regionName, countryHint, fallbackCountryC
       const region = regions[0];
       const entityUrl = new URL('/api/wikidata', window.location.origin);
       entityUrl.search = new URLSearchParams({ action: 'wbgetentities', ids: region.id, props: 'claims', format: 'json', origin: '*' });
-      const entityResponse = await fetch(entityUrl);
+      const entityResponse = await fetchWithRetry(entityUrl);
       if (!entityResponse.ok) throw new Error('Regional capital data is temporarily unavailable. Please try again.');
       const entityData = await entityResponse.json();
       const capitalClaims = entityData.entities?.[region.id]?.claims?.P36 || [];
@@ -400,7 +476,7 @@ async function getWikidataStateCapital(regionName, countryHint, fallbackCountryC
 
       const labelUrl = new URL('/api/wikidata', window.location.origin);
       labelUrl.search = new URLSearchParams({ action: 'wbgetentities', ids: capitalId, props: 'labels', languages: 'en', format: 'json', origin: '*' });
-      const labelResponse = await fetch(labelUrl);
+      const labelResponse = await fetchWithRetry(labelUrl);
       if (!labelResponse.ok) throw new Error('Regional capital data is temporarily unavailable. Please try again.');
       const labelData = await labelResponse.json();
       const capitalName = labelData.entities?.[capitalId]?.labels?.en?.value;
@@ -476,10 +552,21 @@ async function getLocations(searchTerm) {
   if (regionHints.length) countryHint = await getCountryHint(regionHints[regionHints.length - 1]);
   const countryCode = countryHint?.code;
   const normalizedStateHint = query.replace(/\s+(state|province|territory)$/, '');
-  const stateHint = stateAliases[normalizedStateHint] || normalizedStateHint;
+  const aliasedStateHint = stateAliases[normalizedStateHint] || normalizedStateHint;
+  const availableStateNames = Object.entries(stateCapitals)
+    .filter(([code]) => !countryCode || countryCode === code)
+    .flatMap(([, entries]) => Object.keys(entries));
+  const stateHint = availableStateNames.includes(aliasedStateHint)
+    ? aliasedStateHint
+    : findClosestName(aliasedStateHint, availableStateNames) || aliasedStateHint;
+  const correctedStateName = stateHint.split(' ').map((word, index) => index && ['and', 'of', 'the'].includes(word)
+    ? word
+    : `${word.charAt(0).toLocaleUpperCase()}${word.slice(1)}`).join(' ');
   const stateDisplayName = stateHint === 'andaman and nicobar islands'
     ? 'Andaman and Nicobar Islands'
-    : placeName.replace(/\s+(state|province|territory)$/i, '');
+    : stateHint !== aliasedStateHint
+      ? correctedStateName
+      : placeName.replace(/\s+(state|province|territory)$/i, '');
   const explicitRegionSearch = stateHint !== query;
   const geocodeName = explicitRegionSearch ? stateHint : (placeName || searchTerm);
   const results = await fetchLocations(geocodeName, countryCode);
@@ -503,10 +590,10 @@ async function getLocations(searchTerm) {
 
   const matchingRegions = exactMatches.filter((item) => ['ADM1', 'ADM2'].includes(item.feature_code));
   const exactAdminRegion = exactMatches.some((item) => normalizeLocationName(item.admin1 || '') === stateHint);
-  const hasCapitalCityMatch = exactMatches.some((item) => item.feature_code === 'PPLC');
+  const hasDirectPlaceMatch = exactMatches.some((item) => ['PPLC', 'PPLA', 'PPLA2', 'PPLA3', 'PPLA4', 'PPL', 'ISL', 'ISLS'].includes(item.feature_code));
   const shouldCheckCapital = explicitRegionSearch || matchingRegions.length > 0 || !results.length
-    || (Boolean(countryHint) && !hasCapitalCityMatch && exactAdminRegion)
-    || (exactMatches.length > 3 && !hasCapitalCityMatch);
+    || (Boolean(countryHint) && !hasDirectPlaceMatch && exactAdminRegion)
+    || (exactMatches.length > 3 && !hasDirectPlaceMatch);
   if (shouldCheckCapital) {
     const fallbackCountryCode = results.find((item) => item.country_code)?.country_code;
     const capitalLocation = await getWikidataStateCapital(stateDisplayName, countryHint, fallbackCountryCode);
@@ -529,7 +616,31 @@ async function getLocations(searchTerm) {
     });
     if (matchingPlaces.length) matches = matchingPlaces;
   }
-  return sortLocations(matches);
+
+  if (exactMatches.length) {
+    const exactAdministrativeCities = matches.filter((item) => ['PPLC', 'PPLA'].includes(item.feature_code));
+    if (exactAdministrativeCities.length === 1) return exactAdministrativeCities;
+    const exactIslands = matches.filter((item) => item.feature_code === 'ISL');
+    if (exactIslands.length === 1) return exactIslands;
+    return sortLocations(matches);
+  }
+  const spellingMatches = matches.map((location) => ({ location, score: spellingScore(placeName || searchTerm, location.name) }))
+    .sort((left, right) => right.score - left.score || locationSortOrder(left.location) - locationSortOrder(right.location)
+      || (right.location.population || 0) - (left.location.population || 0));
+  const nearestCandidates = spellingMatches.filter((match) => match.score === spellingMatches[0]?.score);
+  const nearestAdministrativeCities = nearestCandidates.filter((match) => ['PPLC', 'PPLA'].includes(match.location.feature_code));
+  if (spellingMatches[0]?.score >= 0.78 && nearestAdministrativeCities.length === 1) {
+    return [nearestAdministrativeCities[0].location];
+  }
+  const nearestIslands = nearestCandidates.filter((match) => match.location.feature_code === 'ISL');
+  if (spellingMatches[0]?.score >= 0.78 && nearestIslands.length === 1) return [nearestIslands[0].location];
+  if (spellingMatches[0]?.score >= 0.78
+    && (!spellingMatches[1] || spellingMatches[0].score - spellingMatches[1].score >= 0.12)) {
+    return [spellingMatches[0].location];
+  }
+  return spellingMatches[0]?.score > 0
+    ? spellingMatches.map((match) => match.location)
+    : sortLocations(matches);
 }
 
 function renderLocationChoices(locations, searchTerm) {
@@ -566,7 +677,7 @@ async function getForecast(location) {
     timezone: 'auto',
     wind_speed_unit: 'kmh'
   });
-  const response = await fetch(url);
+  const response = await fetchWithRetry(url);
   if (!response.ok) throw new Error('We found the place, but its forecast couldn’t be loaded. Please try again.');
   return response.json();
 }

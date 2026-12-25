@@ -19,5 +19,9 @@
     <None Include="index.html" />
     <None Include="styles.css" />
     <None Include="app.js" />
+    <None Include="server.js" />
+    <None Include="render.yaml" />
+    <None Include="package.json" />
+    <None Include="favicon.svg" />
   </ItemGroup>
 </Project>

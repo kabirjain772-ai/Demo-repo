@@ -4,7 +4,7 @@ A responsive weather website for searching places around the world. It uses Open
 
 ## Run locally
 
-Install Node.js 20 or newer. From this folder, run `npm start`, then open `http://localhost:3000`. The Node.js server serves the website and provides same-origin API endpoints for weather forecasts, location lookup, and capital data. Weather and geocoding are provided by Open-Meteo; country-capital data by CountriesNow; and regional-capital data by Wikidata. No API key is required.
+Install Node.js 20 or newer. From this folder, run `npm start`, then open `http://localhost:3000`. The Node.js server serves the website and provides same-origin API endpoints for weather forecasts, location lookup, and capital data. Weather and geocoding are provided by Open-Meteo; country-capital data by CountriesNow; and regional-capital data by Wikidata. No API key is required. Main page sections stay visible across weather themes, transient API/service errors are retried, and HTML, JavaScript, and CSS are revalidated so browsers pick up deployments promptly. Place searches can resolve a confidently close spelling to its nearest match; ambiguous results remain selectable. State/country capital data is checked against the supported regional list and the live country-capital dataset.
 
 ## Publish it on the web
 

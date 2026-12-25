@@ -140,8 +140,12 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <None Include="app.js" />
+    <None Include="favicon.svg" />
     <None Include="index.html" />
+    <None Include="package.json" />
     <None Include="README.md" />
+    <None Include="render.yaml" />
+    <None Include="server.js" />
     <None Include="styles.css" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

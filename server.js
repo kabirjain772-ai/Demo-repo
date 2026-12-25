@@ -187,7 +187,7 @@ async function serveStatic(response, pathname, request) {
 
   response.writeHead(200, {
     'Content-Type': file[1],
-    'Cache-Control': file[0] === 'index.html' ? 'no-cache' : 'public, max-age=3600'
+    'Cache-Control': ['index.html', 'app.js', 'styles.css'].includes(file[0]) ? 'no-cache' : 'public, max-age=3600'
   });
   response.end(contents);
 }
