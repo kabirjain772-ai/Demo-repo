@@ -16,12 +16,12 @@
 
 * { box-sizing: border-box; }
 html { min-width: 320px; scroll-behavior: smooth; }
-body { min-height: 100vh; margin: 0; overflow-x: hidden; background: #101a27; color: var(--ink); isolation: isolate; }
+body { position: relative; z-index: 0; min-height: 100vh; margin: 0; overflow-x: hidden; background: #101a27; color: var(--ink); isolation: isolate; }
 button, input { font: inherit; }
 a { color: inherit; }
 
-.weather-backdrop { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; }
-.page-shell { position: relative; z-index: 0; }
+.weather-backdrop { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.page-shell { position: relative; z-index: 1; }
 .weather-backdrop::before { content: ''; position: absolute; inset: 0; background: linear-gradient(118deg, rgba(28,48,57,.56), transparent 49%), linear-gradient(0deg,#101a27 1%,rgba(16,26,39,.2) 85%); }
 .ambient-glow { position: absolute; width: min(950px, 85vw); height: min(800px, 75vw); left: 36%; top: -450px; border-radius: 50%; background: radial-gradient(ellipse,rgba(168,195,169,.16),rgba(131,164,159,.045) 42%,transparent 72%); filter: blur(26px); }
 .weather-orb { position: absolute; width: 150px; height: 150px; left: 71%; top: 11%; border-radius: 50%; opacity: .14; background: radial-gradient(circle at 38% 36%,#fff5cf,#d5c899 50%,rgba(213,200,153,.02) 72%); filter: blur(1px); animation: orb-drift 14s ease-in-out infinite alternate; }
